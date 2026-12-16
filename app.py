@@ -13,6 +13,8 @@ from story.export_pdf import export_story_to_pdf
 from story.progress_store import update_after_story, update_after_choice
 from story.groq_client import get_groq_client
 
+LAST_STORY_PATH = "outputs/json/last_story.json"
+
 
 # ---------------------------
 # Helpers UI: placeholders FR (compatibles anciennes versions)
@@ -667,7 +669,7 @@ if create_clicked:
             child_profile=profile.model_dump(),
         )
         st.session_state.story_data = story.model_dump()
-        save_json(st.session_state.story_data, "outputs/json/last_story.json")
+        save_json(st.session_state.story_data, LAST_STORY_PATH)
 
         # AJOUT: reset cache quand nouvelle histoire
         st.session_state.translated_cache = {}
@@ -744,6 +746,16 @@ if not base_data:
 """,
         unsafe_allow_html=True,
     )
+    # Relire la dernière histoire enregistrée : utile pour une démo sans clé API
+    # (le texte, l'audio et les images déjà générés sont relus depuis outputs/).
+    if os.path.exists(LAST_STORY_PATH):
+        if st.button("Revoir la dernière histoire", use_container_width=True):
+            with open(LAST_STORY_PATH, "r", encoding="utf-8") as f:
+                st.session_state.story_data = json.load(f)
+            st.session_state.scene_index = 0
+            st.session_state.child_choices = []
+            st.session_state.translated_cache = {}
+            st.rerun()
     st.stop()
 
 if lang == "fr":
